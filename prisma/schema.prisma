@@ -1,0 +1,191 @@
+// Uzum CRM — Prisma sxemasi (SQLite)
+// Eslatma: SQLite enumlarni qo'llamaydi, shuning uchun "type/status" maydonlari
+// String sifatida saqlanadi. Qiymatlar lib/constants.ts da belgilangan.
+// PostgreSQL'ga o'tish uchun: provider = "postgresql" va DATABASE_URL ni almashtiring.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id                String    @id @default(cuid())
+  name              String
+  sku               String    @unique
+  barcode           String?   @unique
+  categoryId        String?
+  category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  imageUrl          String?
+  unit              String    @default("dona")
+  salePrice         Int       @default(0) // Uzum'dagi sotuv narxi, so'm
+  minStock          Int       @default(5) // minimal qoldiq chegarasi
+  commissionPercent Float     @default(0) // Uzum komissiyasi, %
+  logisticsCost     Int       @default(0) // 1 birlik uchun logistika, so'm
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  stocks    Stock[]
+  items     DocumentItem[]
+  movements StockMovement[]
+
+  @@index([categoryId])
+}
+
+model Warehouse {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  type      String   @default("PERSONAL") // PERSONAL | FBO | OTHER
+  isDefault Boolean  @default(false)
+  address   String?
+  createdAt DateTime @default(now())
+
+  stocks    Stock[]
+  movements StockMovement[]
+  docsFrom  Document[] @relation("DocFrom")
+  docsTo    Document[] @relation("DocTo")
+
+  @@index([type])
+}
+
+model Stock {
+  id          String @id @default(cuid())
+  productId   String
+  warehouseId String
+  qty         Int    @default(0)
+  avgCost     Int    @default(0) // o'rtacha tortilgan tannarx
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+}
+
+model Counterparty {
+  id         String   @id @default(cuid())
+  name       String
+  phone      String?
+  note       String?
+  isSupplier Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  documents Document[]
+  payments  FinanceOperation[]
+}
+
+model Document {
+  id              String   @id @default(cuid())
+  type            String // INCOME | TRANSFER | SALE | RETURN | WRITE_OFF | INVENTORY
+  number          String   @unique
+  date            DateTime
+  comment         String?
+  status          String? // SALE uchun: NEW | PACKING | DELIVERING | COMPLETED | RETURNED
+  channel         String? // FBO | FBS
+  warehouseFromId String?
+  warehouseToId   String?
+  counterpartyId  String?
+  parentId        String? // vozvrat -> sotuv hujjati
+  totalAmount     Int      @default(0)
+  totalCost       Int      @default(0)
+  commission      Int      @default(0)
+  logistics       Int      @default(0)
+  profit          Int      @default(0)
+  externalId      String?  @unique // import/API dublikatlarini bloklash uchun
+  source          String   @default("MANUAL") // MANUAL | EXCEL | UZUM_API
+  createdAt       DateTime @default(now())
+
+  warehouseFrom Warehouse?     @relation("DocFrom", fields: [warehouseFromId], references: [id])
+  warehouseTo   Warehouse?     @relation("DocTo", fields: [warehouseToId], references: [id])
+  counterparty  Counterparty?  @relation(fields: [counterpartyId], references: [id])
+  items         DocumentItem[]
+  movements     StockMovement[]
+
+  @@index([type])
+  @@index([date])
+  @@index([status])
+  @@index([parentId])
+}
+
+model DocumentItem {
+  id          String  @id @default(cuid())
+  documentId  String
+  productId   String
+  qty         Int // harakat miqdori (inventarizatsiyada farq, manfiy bo'lishi mumkin)
+  actualQty   Int? // inventarizatsiyada haqiqiy qoldiq
+  price       Int     @default(0)
+  cost        Int     @default(0)
+  amount      Int     @default(0)
+  commission  Int     @default(0)
+  logistics   Int     @default(0)
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id])
+
+  @@index([documentId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id          String   @id @default(cuid())
+  productId   String
+  warehouseId String
+  qty         Int // musbat = kirim, manfiy = chiqim
+  cost        Int      @default(0)
+  note        String?
+  documentId  String?
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  document  Document? @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([warehouseId])
+  @@index([documentId])
+  @@index([date])
+}
+
+model FinanceOperation {
+  id             String   @id @default(cuid())
+  type           String // PAYOUT | EXPENSE | CAPITAL_IN | CAPITAL_OUT
+  category       String?
+  amount         Int
+  account        String   @default("BANK") // CASH | BANK
+  date           DateTime
+  note           String?
+  counterpartyId String?
+  createdAt      DateTime @default(now())
+
+  counterparty Counterparty? @relation(fields: [counterpartyId], references: [id])
+
+  @@index([type])
+  @@index([date])
+}
+
+model ImportBatch {
+  id         String   @id @default(cuid())
+  kind       String
+  fileName   String
+  hash       String   @unique
+  rowsCount  Int      @default(0)
+  importedAt DateTime @default(now())
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
