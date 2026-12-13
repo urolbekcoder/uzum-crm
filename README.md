@@ -2,6 +2,8 @@
 
 Uzum Market'da sotuvchi bo'lgan yakka tadbirkor uchun mo'ljallangan, **o'zbek tilida** ishlaydigan CRM tizim. MoySklad uslubidagi hujjatlar, ombor qoldiqlari, sotuvlar, moliya va hisobotlar bitta joyda.
 
+**Jonli sayt:** https://uzum-crm-xi.vercel.app
+
 - **Stack:** Next.js 16 (App Router) + TypeScript, Tailwind CSS, shadcn uslubidagi lokal UI komponentlar, Prisma + PostgreSQL (Neon), Recharts, SheetJS (xlsx), Lucide ikonkalar
 - **Joylashtirish:** Vercel + Neon PostgreSQL — batafsil: [DEPLOY.md](./DEPLOY.md)
 - **Interfeys:** o'zbekcha (lotin), pul birligi — so'm, sana formati — `DD.MM.YYYY`
