@@ -23,7 +23,16 @@ interface SessionPayload extends SessionUser {
 }
 
 function secret(): string {
-  return process.env.AUTH_SECRET || "uzum-crm-dev-secret";
+  const value = process.env.AUTH_SECRET;
+  if (value && value.length >= 16) return value;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "AUTH_SECRET production muhitida majburiy va kamida 16 belgidan iborat bo'lishi kerak"
+    );
+  }
+
+  return "uzum-crm-dev-secret";
 }
 
 function sign(payload: string): string {

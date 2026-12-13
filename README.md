@@ -1,8 +1,9 @@
 # Uzum Seller CRM — ombor, sotuv va moliya tizimi
 
-Uzum Market'da sotuvchi bo'lgan yakka tadbirkor uchun mo'ljallangan, **o'zbek tilida** ishlaydigan lokal CRM tizim. MoySklad uslubidagi hujjatlar, ombor qoldiqlari, sotuvlar, moliya va hisobotlar bitta joyda.
+Uzum Market'da sotuvchi bo'lgan yakka tadbirkor uchun mo'ljallangan, **o'zbek tilida** ishlaydigan CRM tizim. MoySklad uslubidagi hujjatlar, ombor qoldiqlari, sotuvlar, moliya va hisobotlar bitta joyda.
 
-- **Stack:** Next.js 15 (App Router) + TypeScript, Tailwind CSS, shadcn uslubidagi lokal UI komponentlar, Prisma + SQLite, Recharts, SheetJS (xlsx), Lucide ikonkalar
+- **Stack:** Next.js 16 (App Router) + TypeScript, Tailwind CSS, shadcn uslubidagi lokal UI komponentlar, Prisma + PostgreSQL (Neon), Recharts, SheetJS (xlsx), Lucide ikonkalar
+- **Joylashtirish:** Vercel + Neon PostgreSQL — batafsil: [DEPLOY.md](./DEPLOY.md)
 - **Interfeys:** o'zbekcha (lotin), pul birligi — so'm, sana formati — `DD.MM.YYYY`
 - **Kirish:** login + parol, rollar (Administrator / Operator), faqat administrator uchun Admin panel
 - **Hisob-kitob:** butun so'm, o'rtacha (weighted average) tannarx, manfiy qoldiq taqiqlanadi
@@ -10,9 +11,13 @@ Uzum Market'da sotuvchi bo'lgan yakka tadbirkor uchun mo'ljallangan, **o'zbek ti
 
 ---
 
-## 1. Tez boshlash (Windows)
+## 1. Tez boshlash
 
-Talablar: **Node.js 20+** (tavsiya: 22/24) va npm.
+Talablar: **Node.js 20+** (tavsiya: 22/24), npm va **Neon PostgreSQL** bazasi.
+
+1. [neon.tech](https://neon.tech) da bepul loyiha yarating.
+2. **Connection Details** dan ikkita manzilni oling: **Pooled** va **Direct**.
+3. `.env.example` dan `.env` yaratib, `DATABASE_URL` (pooled), `DIRECT_URL` (direct), `ADMIN_PASSWORD` va `AUTH_SECRET` ni to'ldiring.
 
 ```powershell
 # 1) Loyiha papkasiga o'ting
@@ -21,18 +26,24 @@ cd C:\uzum-markett
 # 2) Kutubxonalarni o'rnating
 npm install
 
-# 3) Baza yaratish + demo ma'lumotlar bilan to'ldirish
-npm run db:setup
+# 3) Jadval va indekslarni bazaga qo'llash
+npm run db:deploy
 
-# 4) Dev serverni ishga tushirish
+# 4a) Demo ma'lumotlar bilan sinash uchun
+npm run db:seed
+
+# 4b) YOKI real ish uchun faqat administrator yaratish
+npm run db:admin
+
+# 5) Dev serverni ishga tushirish
 npm run dev
 ```
 
 Brauzerda oching: **http://localhost:3000**
 
-Standart administrator: login **`admin`**, parol **`uzum2026`** (`ADMIN_USERNAME` / `ADMIN_PASSWORD`). Demo operator: `operator` / `operator2026`.
+Administrator logini va paroli `.env` faylidagi `ADMIN_USERNAME` / `ADMIN_PASSWORD` bilan bir xil. Demo operator (faqat `db:seed` dan keyin): `operator` / `operator2026`.
 
-> `npm run db:setup` = `prisma db push` + demo seed. Bazani butunlay tozalab qayta yaratish uchun: `npm run db:reset` (barcha kiritilgan ma'lumotlar o'chadi!).
+> **Muhim:** `npm run db:seed` demo ma'lumotlarni qo'shadi va mavjud ma'lumotlarni tozalaydi. Productionda ishlatmang — u yerda faqat `npm run db:admin` ishlatiladi.
 
 ---
 
@@ -46,16 +57,18 @@ copy .env.example .env
 
 | O'zgaruvchi | Ma'nosi |
 |---|---|
-| `DATABASE_URL` | SQLite fayl manzili (`file:./dev.db` → `prisma/dev.db`) |
-| `ADMIN_USERNAME` | Standart administrator logini (standart: `admin`) |
-| `ADMIN_PASSWORD` | Standart administrator paroli (standart: `uzum2026`) |
-| `AUTH_SECRET` | Cookie imzolash uchun maxfiy kalit (o'zgartiring!) |
+| `DATABASE_URL` | Neon **pooled** manzil (runtime uchun, `pgbouncer=true`) |
+| `DIRECT_URL` | Neon **direct** manzil (`db push` / migratsiyalar uchun) |
+| `ADMIN_USERNAME` | Administrator logini (standart: `admin`) |
+| `ADMIN_PASSWORD` | Administrator paroli — kamida 8 belgi |
+| `AUTH_SECRET` | Cookie imzolash kaliti — kamida 16 belgi (`openssl rand -base64 32`) |
+| `COOKIE_SECURE` | HTTPS'da `true`; productionda avtomatik yoqiladi |
 | `UZUM_API_TOKEN` | Uzum Seller API tokeni (ixtiyoriy, Sozlamalarda ham kiritish mumkin) |
 | `UZUM_API_BASE` | Uzum API bazaviy manzili |
 
-`ADMIN_USERNAME` / `ADMIN_PASSWORD` faqat baza bo'sh bo'lganda yoki `npm run db:reset` dan keyin standart administrator yaratishda ishlatiladi. Keyingi parol o'zgarishlari Admin panel orqali amalga oshiriladi.
+`ADMIN_USERNAME` / `ADMIN_PASSWORD` baza bo'sh bo'lganda yoki `npm run db:admin` da administrator yaratishda ishlatiladi. Keyingi parol o'zgarishlari Admin panel orqali amalga oshiriladi.
 
-Parolni yoki kalitni o'zgartirgandan so'ng dev serverni qayta ishga tushiring. Administrator paroli odatda Admin panel orqali o'zgartiriladi.
+Productionda `AUTH_SECRET` majburiy: kamida 16 belgili tasodifiy kalit ishlatmasa, tizim login qilishga ruxsat bermaydi.
 
 ---
 
@@ -147,26 +160,22 @@ Seed quyidagilarni yaratadi:
 - Bir nechta sotuv (turli statuslarda), Uzumga jo'natish va vozvrat
 - Moliya operatsiyalari va ta'minotchilar
 
-Qayta seed qilish: `npm run db:seed` (mavjud ma'lumotlar ustiga yozadi; toza boshlash uchun `npm run db:reset`).
+Qayta seed qilish: `npm run db:seed` (mavjud ma'lumotlar o'chiriladi). Demo seed production muhitida bloklangan — u yerda `npm run db:admin` ishlatiladi.
 
 ---
 
 ## 5. Ma'lumotlar bazasi va zaxira nusxa
 
-Baza — bitta fayl: **`prisma/dev.db`**.
+Baza — **Neon PostgreSQL** (bulutli, `DATABASE_URL` orqali ulanadi). Zaxira nusxalar Neon tomonidan avtomatik saqlanadi; qo'shimcha himoya uchun **Neon → Branches** orqali snapshot yoki `pg_dump` qilish mumkin.
 
-**Zaxira nusxa olish:**
-1. Dev serverni to'xtating (`Ctrl+C`)
-2. `prisma/dev.db` faylini boshqa joyga nusxalang (masalan, `dev.db.backup-2026-01-01`)
+**Schema o'zgarganda:**
+1. `prisma/schema.prisma` ni tahrirlang
+2. `npm run db:deploy` (jadval/indekslarni bazaga qo'llaydi)
+3. Kodni commit qilib, Vercel'ga push qiling
 
-**Tiklash:**
-1. Serverni to'xtating
-2. Nusxani `prisma/dev.db` ustiga qaytaring
-3. `npm run dev`
+**Lokal nusxa:** Neon'dan alohida branch yaratib, `.env` dagi `DATABASE_URL` / `DIRECT_URL` ni vaqtincha o'sha branchga qaratsangiz bo'ladi.
 
-Faylni Excel/Google Drive/Dropbox kabi bulutli xizmatga ham saqlab qo'yish tavsiya etiladi.
-
-**PostgreSQL'ga o'tish:** `prisma/schema.prisma` da `provider = "postgresql"` qilib, `DATABASE_URL` ni PostgreSQL manziliga o'zgartiring va `npx prisma migrate dev` ishlating. Kodda SQLite'ga xos so'rovlar yo'q.
+**Xavfsizlik:** `DATABASE_URL` va `DIRECT_URL` hech qachon GitHub'ga qo'yilmaydi — `.env` `.gitignore` da. Vercel'da ular Environment Variables orqali kiritiladi.
 
 ---
 
@@ -176,10 +185,10 @@ Faylni Excel/Google Drive/Dropbox kabi bulutli xizmatga ham saqlab qo'yish tavsi
 npm run dev        # dev server (http://localhost:3000)
 npm run build      # production build
 npm run start      # production serverni ishga tushirish
-npm run db:push    # schema'ni bazaga qo'llash (migratsiyasiz)
-npm run db:seed    # demo ma'lumotlarni qo'shish
-npm run db:setup   # db:push + db:seed
-npm run db:reset   # bazani tozalab, qayta seed qilish
+npm run db:deploy  # schema'ni bazaga qo'llash (db push)
+npm run db:admin   # production uchun administrator yaratish
+npm run db:seed    # demo ma'lumotlar (faqat lokal!)
+npm run db:reset   # bazani tozalab, demo seed qilish
 npm run db:studio  # Prisma Studio (bazani ko'rish)
 ```
 
@@ -215,9 +224,9 @@ lib/
   queries.ts        # UI uchun ma'lumot so'rovlari
   auth.ts password.ts db.ts api.ts excel.ts client-excel.ts types.ts
 prisma/
-  schema.prisma     # 11 ta model
-  seed.ts           # demo ma'lumotlar
-  dev.db            # SQLite baza
+  schema.prisma     # 12 ta model (PostgreSQL)
+  seed.ts           # demo ma'lumotlar (faqat lokal)
+  seed-admin.ts     # production administrator yaratish
 ```
 
 ---
@@ -238,12 +247,14 @@ prisma/
 | Muammo | Yechim |
 |---|---|
 | `Cannot find module '@prisma/client'` | `npx prisma generate` yoki `npm install` |
-| Baza bo'sh / jadval yo'q | `npm run db:push` |
-| Login ishlamayapti | Login/parolni tekshiring; standart admin — `admin` / `uzum2026`. Bloklangan bo'lsa, boshqa administrator faollashtirsin |
-| Administrator parolini esdan chiqardingiz | `npm run db:reset` bazani tozalab standart adminni qayta yaratadi (ma'lumotlar o'chadi!) yoki `prisma/dev.db` dan foydalanuvchilar jadvalini tozalang |
+| Baza bo'sh / jadval yo'q | `npm run db:deploy` |
+| `Environment variable not found: DIRECT_URL` | `.env` ga Neon'dagi **Direct** manzilni qo'shing |
+| `Can't reach database server` | Neon loyihasi faol ekanini va `DATABASE_URL` to'g'riligini tekshiring |
+| Login ishlamayapti | Login/parolni tekshiring; bloklangan bo'lsa, boshqa administrator faollashtirsin |
+| Administrator parolini esdan chiqardingiz | Neon bazada `User` jadvalidan yangi admin yarating yoki `ADMIN_PASSWORD` bilan `npm run db:admin` (boshqa login bilan) |
+| Vercel'da login qayta-qayta `/login` ga tashlaydi | `AUTH_SECRET` Vercel env'da borligini va 16+ belgi ekanini tekshiring |
 | Port 3000 band | `npm run dev -- -p 3001` |
 | Excel importda SKU topilmaydi | Tovar SKU'lari fayldagi bilan aynan mos kelishini tekshiring |
-| `next` xavfsizlik ogohlantirishi | `npm audit`; keyinroq `next` ni yangilang |
 
 ---
 
@@ -253,3 +264,4 @@ prisma/
 - Rollar ikki darajali (Administrator / Operator); batafsil huquqlar matritsasi va ko'p do'kon qo'llab-quvvatlanmaydi.
 - Rasm yuklash URL orqali (fayl saqlash yo'q).
 - Hujjatlarni tahrirlash o'rniga o'chirib qayta yaratish tavsiya etiladi.
+- Login uchun urinishlar soni cheklanmagan; kelajakda rate limiting qo'shiladi.

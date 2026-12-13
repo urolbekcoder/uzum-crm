@@ -110,12 +110,12 @@ export function UserManager({
       toast.error("Loginni kiriting");
       return;
     }
-    if (!form.id && form.password.length < 4) {
-      toast.error("Parol kamida 4 belgidan iborat bo'lishi kerak");
+    if (!form.id && form.password.length < 8) {
+      toast.error("Parol kamida 8 belgidan iborat bo'lishi kerak");
       return;
     }
-    if (form.id && form.password && form.password.length < 4) {
-      toast.error("Yangi parol kamida 4 belgidan iborat bo'lishi kerak");
+    if (form.id && form.password && form.password.length < 8) {
+      toast.error("Yangi parol kamida 8 belgidan iborat bo'lishi kerak");
       return;
     }
 
@@ -425,7 +425,7 @@ export function UserManager({
                   setForm((prev) => ({ ...prev, password: event.target.value }))
                 }
                 placeholder={
-                  form.id ? "Bo'sh qoldirsangiz, parol o'zgarmaydi" : "Kamida 4 belgi"
+                  form.id ? "Bo'sh qoldirsangiz, parol o'zgarmaydi" : "Kamida 8 belgi"
                 }
                 autoComplete="new-password"
               />

@@ -26,8 +26,8 @@ function validateUsername(value: string): string {
 
 function validatePassword(value: string): string {
   const password = String(value ?? "");
-  if (password.length < 4) {
-    throw new ValidationError("Parol kamida 4 belgidan iborat bo'lishi kerak");
+  if (password.length < 8) {
+    throw new ValidationError("Parol kamida 8 belgidan iborat bo'lishi kerak");
   }
   return password;
 }
@@ -43,6 +43,12 @@ function validateRole(value: string): UserRole {
 export async function ensureDefaultAdmin() {
   const count = await prisma.user.count();
   if (count > 0) return null;
+
+  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_PASSWORD) {
+    throw new Error(
+      "Administrator yaratish uchun ADMIN_PASSWORD muhit o'zgaruvchisini belgilang"
+    );
+  }
 
   const rawUsername = process.env.ADMIN_USERNAME || "admin";
   const username = USERNAME_PATTERN.test(normalizeUsername(rawUsername))

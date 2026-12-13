@@ -4,6 +4,15 @@ import { createDocument, updateSaleStatus } from "../lib/services/documents";
 
 /** Demo ma'lumotlar: 5 tovar, 2 kirim, 1 postavka, sotuvlar, moliya */
 async function main() {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true"
+  ) {
+    throw new Error(
+      "Demo seed production muhitida bloklangan. Administrator yaratish uchun: npm run db:admin"
+    );
+  }
+
   console.log("🌱 Demo ma'lumotlar yaratilmoqda...");
 
   // Eski ma'lumotlarni tozalash

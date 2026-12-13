@@ -1,15 +1,16 @@
-// Uzum CRM — Prisma sxemasi (SQLite)
-// Eslatma: SQLite enumlarni qo'llamaydi, shuning uchun "type/status" maydonlari
+// Uzum CRM — Prisma sxemasi (PostgreSQL / Neon)
+// SQLite enumlarni qo'llamaydi, shuning uchun "type/status" maydonlari
 // String sifatida saqlanadi. Qiymatlar lib/constants.ts da belgilangan.
-// PostgreSQL'ga o'tish uchun: provider = "postgresql" va DATABASE_URL ni almashtiring.
+// Lokal SQLite emas, PostgreSQL ishlatiladi (Vercel + Neon uchun).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Category {

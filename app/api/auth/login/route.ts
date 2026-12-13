@@ -52,7 +52,9 @@ export async function POST(request: Request) {
       }),
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.COOKIE_SECURE === "true",
+      secure:
+        process.env.NODE_ENV === "production" ||
+        process.env.COOKIE_SECURE === "true",
       path: "/",
       maxAge: SESSION_MAX_AGE,
     });
