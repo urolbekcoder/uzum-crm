@@ -12,3 +12,7 @@ prisma/dev.db-journal
 *.tsbuildinfo
 next-env.d.ts
 backups/
+
+.vercel
+.env.local
+.env*.local
