@@ -4,7 +4,7 @@ Uzum Market'da sotuvchi bo'lgan yakka tadbirkor uchun mo'ljallangan, **o'zbek ti
 
 - **Stack:** Next.js 15 (App Router) + TypeScript, Tailwind CSS, shadcn uslubidagi lokal UI komponentlar, Prisma + SQLite, Recharts, SheetJS (xlsx), Lucide ikonkalar
 - **Interfeys:** o'zbekcha (lotin), pul birligi — so'm, sana formati — `DD.MM.YYYY`
-- **Kirish:** bitta foydalanuvchi, parol `.env` faylida
+- **Kirish:** login + parol, rollar (Administrator / Operator), faqat administrator uchun Admin panel
 - **Hisob-kitob:** butun so'm, o'rtacha (weighted average) tannarx, manfiy qoldiq taqiqlanadi
 - **Qoldiq faqat hujjatlar orqali o'zgaradi** — to'g'ridan-to'g'ri tahrirlash yo'q
 
@@ -30,7 +30,7 @@ npm run dev
 
 Brauzerda oching: **http://localhost:3000**
 
-Standart parol: **`uzum2026`** (`.env` faylidagi `APP_PASSWORD`).
+Standart administrator: login **`admin`**, parol **`uzum2026`** (`ADMIN_USERNAME` / `ADMIN_PASSWORD`). Demo operator: `operator` / `operator2026`.
 
 > `npm run db:setup` = `prisma db push` + demo seed. Bazani butunlay tozalab qayta yaratish uchun: `npm run db:reset` (barcha kiritilgan ma'lumotlar o'chadi!).
 
@@ -47,12 +47,15 @@ copy .env.example .env
 | O'zgaruvchi | Ma'nosi |
 |---|---|
 | `DATABASE_URL` | SQLite fayl manzili (`file:./dev.db` → `prisma/dev.db`) |
-| `APP_PASSWORD` | Tizimga kirish paroli |
+| `ADMIN_USERNAME` | Standart administrator logini (standart: `admin`) |
+| `ADMIN_PASSWORD` | Standart administrator paroli (standart: `uzum2026`) |
 | `AUTH_SECRET` | Cookie imzolash uchun maxfiy kalit (o'zgartiring!) |
 | `UZUM_API_TOKEN` | Uzum Seller API tokeni (ixtiyoriy, Sozlamalarda ham kiritish mumkin) |
 | `UZUM_API_BASE` | Uzum API bazaviy manzili |
 
-Parolni yoki kalitni o'zgartirgandan so'ng dev serverni qayta ishga tushiring.
+`ADMIN_USERNAME` / `ADMIN_PASSWORD` faqat baza bo'sh bo'lganda yoki `npm run db:reset` dan keyin standart administrator yaratishda ishlatiladi. Keyingi parol o'zgarishlari Admin panel orqali amalga oshiriladi.
+
+Parolni yoki kalitni o'zgartirgandan so'ng dev serverni qayta ishga tushiring. Administrator paroli odatda Admin panel orqali o'zgartiriladi.
 
 ---
 
@@ -126,11 +129,20 @@ To'rt turdagi hisobot, har biri **Excel'ga eksport** qilinadi:
 - Ulanishni tekshirish / buyurtmalar / qoldiqlar sinxronizatsiyasi (hozircha stub)
 - Xavfsizlik va baza bo'yicha ma'lumot
 
+### Admin panel (`/admin`, faqat administrator)
+- Tizim statistikasi: foydalanuvchilar, tovarlar, hujjatlar, ombor qoldig'i
+- Foydalanuvchi qo'shish: ism, login, parol, rol
+- Foydalanuvchini tahrirlash: ism, parol, rol, faollik
+- Bloklash / faollashtirish va o'chirish
+- O'zini bloklash yoki o'chirishdan himoya; tizimda kamida bitta faol administrator saqlanadi
+- Parollar scrypt bilan xeshlanadi, hech qachon ochiq saqlanmaydi
+
 ---
 
 ## 4. Demo ma'lumotlar
 
 Seed quyidagilarni yaratadi:
+- 2 ta foydalanuvchi: `admin` (Administrator) va `operator` (Operator)
 - 5 ta tovar, 2 ta kirim, 1 ta Uzumga jo'natish (postavka)
 - Bir nechta sotuv (turli statuslarda), Uzumga jo'natish va vozvrat
 - Moliya operatsiyalari va ta'minotchilar
@@ -187,19 +199,21 @@ app/
     counterparties/ # kontragentlar
     reports/        # hisobotlar
     settings/       # sozlamalar
-  api/              # REST endpointlar (auth, products, documents, ...)
+    admin/          # admin panel (faqat administrator)
+  api/              # REST endpointlar (auth, products, documents, admin, ...)
   login/            # kirish sahifasi
 components/
   ui/               # button, card, input, dialog, table, tabs, ...
   shared/           # page-header, stat-card, period-picker, empty-state
   layout/           # sidebar, topbar, app-shell
+  admin/            # foydalanuvchilar boshqaruvi
   products/ documents/ sales/ finance/ reports/ settings/ warehouses/ counterparties/
 lib/
-  services/         # documents, stock, finance, reports, uzum (biznes logika)
-  constants.ts      # o'zbekcha yorliqlar, turlar, statuslar
+  services/         # documents, stock, finance, reports, users, uzum (biznes logika)
+  constants.ts      # o'zbekcha yorliqlar, turlar, statuslar, rollar
   utils.ts          # pul/sana/davr yordamchilari
   queries.ts        # UI uchun ma'lumot so'rovlari
-  auth.ts db.ts api.ts excel.ts client-excel.ts types.ts
+  auth.ts password.ts db.ts api.ts excel.ts client-excel.ts types.ts
 prisma/
   schema.prisma     # 11 ta model
   seed.ts           # demo ma'lumotlar
@@ -225,7 +239,8 @@ prisma/
 |---|---|
 | `Cannot find module '@prisma/client'` | `npx prisma generate` yoki `npm install` |
 | Baza bo'sh / jadval yo'q | `npm run db:push` |
-| Login ishlamayapti | `.env` dagi `APP_PASSWORD` va `AUTH_SECRET` ni tekshiring, serverni qayta ishga tushiring |
+| Login ishlamayapti | Login/parolni tekshiring; standart admin — `admin` / `uzum2026`. Bloklangan bo'lsa, boshqa administrator faollashtirsin |
+| Administrator parolini esdan chiqardingiz | `npm run db:reset` bazani tozalab standart adminni qayta yaratadi (ma'lumotlar o'chadi!) yoki `prisma/dev.db` dan foydalanuvchilar jadvalini tozalang |
 | Port 3000 band | `npm run dev -- -p 3001` |
 | Excel importda SKU topilmaydi | Tovar SKU'lari fayldagi bilan aynan mos kelishini tekshiring |
 | `next` xavfsizlik ogohlantirishi | `npm audit`; keyinroq `next` ni yangilang |
@@ -235,6 +250,6 @@ prisma/
 ## 10. Cheklovlar (keyingi versiyalar uchun)
 
 - Uzum Seller API sinxronizatsiyasi hozircha **stub** — token saqlanadi, ulanish tekshiriladi, lekin buyurtmalar avtomatik import qilinmaydi (Excel import ishlaydi).
-- Bitta foydalanuvchi; rollar va ko'p do'kon qo'llab-quvvatlanmaydi.
+- Rollar ikki darajali (Administrator / Operator); batafsil huquqlar matritsasi va ko'p do'kon qo'llab-quvvatlanmaydi.
 - Rasm yuklash URL orqali (fayl saqlash yo'q).
 - Hujjatlarni tahrirlash o'rniga o'chirib qayta yaratish tavsiya etiladi.

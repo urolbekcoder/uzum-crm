@@ -17,9 +17,21 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAuth();
+  const session = await requireAuth();
   const today = new Date();
   const todayLabel = `${formatDate(today)}, ${WEEKDAYS[today.getDay()]}`;
 
-  return <AppShell todayLabel={todayLabel}>{children}</AppShell>;
+  return (
+    <AppShell
+      todayLabel={todayLabel}
+      user={{
+        id: session.id,
+        username: session.username,
+        name: session.name,
+        role: session.role,
+      }}
+    >
+      {children}
+    </AppShell>
+  );
 }

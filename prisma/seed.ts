@@ -1,4 +1,5 @@
 import { prisma } from "../lib/db";
+import { hashPassword } from "../lib/password";
 import { createDocument, updateSaleStatus } from "../lib/services/documents";
 
 /** Demo ma'lumotlar: 5 tovar, 2 kirim, 1 postavka, sotuvlar, moliya */
@@ -17,6 +18,32 @@ async function main() {
   await prisma.warehouse.deleteMany();
   await prisma.importBatch.deleteMany();
   await prisma.setting.deleteMany();
+  await prisma.user.deleteMany();
+
+  // Foydalanuvchilar: administrator va demo operator
+  const adminUsername = (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
+  const adminPassword =
+    process.env.ADMIN_PASSWORD || process.env.APP_PASSWORD || "uzum2026";
+
+  await prisma.user.create({
+    data: {
+      username: adminUsername,
+      name: "Administrator",
+      passwordHash: hashPassword(adminPassword),
+      role: "ADMIN",
+      isActive: true,
+    },
+  });
+
+  await prisma.user.create({
+    data: {
+      username: "operator",
+      name: "Aziza Karimova",
+      passwordHash: hashPassword("operator2026"),
+      role: "USER",
+      isActive: true,
+    },
+  });
 
   const personal = await prisma.warehouse.create({
     data: { name: "Shaxsiy ombor", type: "PERSONAL", isDefault: true },
@@ -242,7 +269,8 @@ async function main() {
   };
 
   console.log("✅ Seed tayyor:", counts);
-  console.log("   Login paroli: .env dagi APP_PASSWORD (standart: uzum2026)");
+  console.log(`   Administrator: ${adminUsername} / ${adminPassword}`);
+  console.log("   Operator: operator / operator2026");
 }
 
 main()

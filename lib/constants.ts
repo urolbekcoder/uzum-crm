@@ -94,6 +94,15 @@ export const ACCOUNTS = {
   BANK: "Hisob raqam",
 } as const;
 
+export const USER_ROLES = {
+  ADMIN: "Administrator",
+  USER: "Operator",
+} as const;
+
+export type UserRole = keyof typeof USER_ROLES;
+
+export const USER_ROLE_KEYS = Object.keys(USER_ROLES) as UserRole[];
+
 export const UNITS = ["dona", "kg", "metr", "litr", "qadoq", "komplekt", "juft"];
 
 export const DEFAULT_SETTINGS = {

@@ -145,3 +145,20 @@ export interface MovementRow {
   documentType: string | null;
   note: string | null;
 }
+
+export interface SessionUserView {
+  id: string;
+  username: string;
+  name: string;
+  role: string;
+}
+
+export interface AdminUserView {
+  id: string;
+  username: string;
+  name: string;
+  role: string;
+  isActive: boolean;
+  lastLoginAt: string | Date | null;
+  createdAt: string | Date;
+}

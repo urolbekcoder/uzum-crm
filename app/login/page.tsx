@@ -24,9 +24,13 @@ export default async function LoginPage() {
 
         <LoginForm />
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          Parol <span className="font-mono">.env</span> faylidagi{" "}
-          <span className="font-mono">APP_PASSWORD</span> orqali boshqariladi.
+        <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+          Administrator hisobi{" "}
+          <span className="font-mono">.env</span> faylidagi{" "}
+          <span className="font-mono">ADMIN_USERNAME</span> /{" "}
+          <span className="font-mono">ADMIN_PASSWORD</span> orqali yaratiladi.
+          <br />
+          Kirgandan so'ng parolni Admin panelda o'zgartiring.
         </p>
       </div>
     </div>

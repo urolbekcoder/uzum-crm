@@ -31,17 +31,23 @@ export default async function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               <p>
-                Tizimga kirish paroli <code className="rounded bg-muted px-1">.env</code>{" "}
-                faylidagi <code className="rounded bg-muted px-1">APP_PASSWORD</code>{" "}
+                Tizimga login va parol bilan kiriladi. Foydalanuvchilar, rollar
+                va parollar{" "}
+                <span className="font-medium text-foreground">Admin panel</span>{" "}
                 orqali boshqariladi.
               </p>
               <p>
-                Sessiya cookie <code className="rounded bg-muted px-1">AUTH_SECRET</code>{" "}
-                bilan HMAC imzolanadi va 7 kun amal qiladi.
+                Sessiya cookie{" "}
+                <code className="rounded bg-muted px-1">AUTH_SECRET</code> bilan
+                HMAC imzolanadi va 30 kun amal qiladi. Bloklangan foydalanuvchi
+                darhol tizimdan chiqariladi.
               </p>
               <p>
-                Parolni o'zgartirish uchun <code className="rounded bg-muted px-1">.env</code>{" "}
-                faylini tahrirlab, dev serverni qayta ishga tushiring.
+                Standart administrator{" "}
+                <code className="rounded bg-muted px-1">.env</code> faylidagi{" "}
+                <code className="rounded bg-muted px-1">ADMIN_USERNAME</code> /{" "}
+                <code className="rounded bg-muted px-1">ADMIN_PASSWORD</code>{" "}
+                orqali yaratiladi (standart: admin / uzum2026).
               </p>
             </CardContent>
           </Card>

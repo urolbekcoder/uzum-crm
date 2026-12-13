@@ -1,14 +1,32 @@
 import { NextResponse } from "next/server";
-import { isAuthenticated } from "./auth";
+import { getSession } from "./auth";
 import { StockError } from "./services/stock";
 import { ValidationError } from "./services/documents";
 
 /** API route uchun avtorizatsiya tekshiruvi */
 export async function guard(): Promise<NextResponse | null> {
-  if (!(await isAuthenticated())) {
+  if (!(await getSession())) {
     return NextResponse.json(
       { error: "Avtorizatsiya talab qilinadi. Iltimos, qayta kiring." },
       { status: 401 }
+    );
+  }
+  return null;
+}
+
+/** Faqat administrator uchun API route'lar */
+export async function guardAdmin(): Promise<NextResponse | null> {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Avtorizatsiya talab qilinadi. Iltimos, qayta kiring." },
+      { status: 401 }
+    );
+  }
+  if (session.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "Bu amal uchun administrator huquqi talab qilinadi." },
+      { status: 403 }
     );
   }
   return null;

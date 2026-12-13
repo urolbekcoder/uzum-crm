@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Users,
   Wallet,
@@ -15,9 +16,16 @@ import {
   X,
   Boxes,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const groups = [
+interface NavGroup {
+  title: string;
+  adminOnly?: boolean;
+  items: { href: string; label: string; icon: LucideIcon }[];
+}
+
+const groups: NavGroup[] = [
   {
     title: "Asosiy",
     items: [{ href: "/dashboard", label: "Bosh panel", icon: LayoutDashboard }],
@@ -46,16 +54,26 @@ const groups = [
     title: "Tizim",
     items: [{ href: "/settings", label: "Sozlamalar", icon: Settings }],
   },
+  {
+    title: "Administrator",
+    adminOnly: true,
+    items: [{ href: "/admin", label: "Admin panel", icon: ShieldCheck }],
+  },
 ];
 
 export function Sidebar({
   open,
   onClose,
+  role,
 }: {
   open: boolean;
   onClose: () => void;
+  role: string;
 }) {
   const pathname = usePathname();
+  const visibleGroups = groups.filter(
+    (group) => !group.adminOnly || role === "ADMIN"
+  );
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -96,7 +114,7 @@ export function Sidebar({
         </div>
 
         <nav className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group.title}>
               <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">
                 {group.title}
